@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Elf HQ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Elf HQ — a little Christmas mischief. Secret Santa for our team.">
+  <meta name="theme-color" content="#123D30">
+  <!-- Home-screen app: name, icon and full-screen mode -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Elf HQ">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Link previews (WhatsApp, iMessage) -->
+  <meta property="og:title" content="Elf HQ">
+  <meta property="og:description" content="A little Christmas mischief. Join our Secret Santa.">
+  <meta property="og:image" content="icon-512.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #FFF9EF; }
+    body { display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+           padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+           box-sizing: border-box; font-family: "Noto Sans", -apple-system, "Segoe UI", Roboto, sans-serif; color: #242424; }
+    iframe { flex: 1; width: 100%; border: 0; display: block; background: #FFF9EF; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+              gap: 16px; background: #FFF9EF; transition: opacity .3s ease; z-index: 2; text-align: center; padding: 24px; }
+    #splash img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 20px rgba(18, 61, 48, .2); }
+    #splash p { margin: 0; color: #123D30; font-size: 15px; }
+    #splash.gone { opacity: 0; pointer-events: none; }
+    #splash a { color: #A83242; font-weight: 600; }
+    @media (prefers-reduced-motion: reduce) { #splash { transition: none; } }
+  </style>
+</head>
+<body>
+  <div id="splash" role="status">
+    <img src="icon-192.png" alt="">
+    <p id="splash-text">Opening Elf HQ…</p>
+  </div>
+  <iframe id="app" title="Elf HQ" allow="clipboard-write"></iframe>
+  <script>
+    // ============================================================
+    //  PASTE YOUR ELF HQ WEB APP LINK BETWEEN THE QUOTES (ends in /exec)
+    var ELF_HQ_URL = 'PASTE-YOUR-EXEC-LINK-HERE';
+    // ============================================================
+    (function () {
+      var frame = document.getElementById('app');
+      var splash = document.getElementById('splash');
+      var text = document.getElementById('splash-text');
+      if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/.test(ELF_HQ_URL)) {
+        text.textContent = 'Almost there: paste the Elf HQ web app link into index.html.';
+        return;
+      }
+      // Pass invite and email links straight through (?join=…, ?game=…&gift=…).
+      var src = ELF_HQ_URL + (location.search || '');
+
+      // ---- Keep people logged in --------------------------------------------------------
+      // Safari on iPhone forgets logins saved inside Google's frame. This page keeps a copy
+      // as its own (first-party) data and hands it back ONLY to the Elf HQ app inside its own frame.
+      var KEY = 'elfhq.session.v1';
+      var APP_ORIGIN = /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/;
+      var TOKEN = /^[A-Za-z0-9_-]{20,200}$/;
+      var framed = false;
+      try { framed = window.top !== window; } catch (e) { framed = true; }
+      function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+      function write(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) { /* storage off */ } }
+      function insideOurFrame(win) {
+        // The message must come from our own iframe or a frame nested inside it.
+        try {
+          for (var w = win, i = 0; w && i < 5; i++) {
+            if (w === frame.contentWindow) return true;
+            if (w === w.parent) return false;
+            w = w.parent;
+          }
+        } catch (e) { /* cross-origin quirk: refuse */ }
+        return false;
+      }
+      window.addEventListener('message', function (e) {
+        if (framed || !APP_ORIGIN.test(e.origin) || !insideOurFrame(e.source)) return;
+        var d = e.data;
+        if (!d || d.elfhq !== 1) return;
+        if (d.op === 'get') {
+          var t = read();
+          e.source.postMessage({ elfhq: 1, op: 'token', token: TOKEN.test(t || '') ? t : '' }, e.origin);
+        } else if (d.op === 'set' && TOKEN.test(d.token || '')) {
+          write(d.token);
+        } else if (d.op === 'remove') {
+          write('');
+        }
+      });
+
+      frame.src = src;
+      var hide = function () { splash.classList.add('gone'); };
+      frame.addEventListener('load', function () { setTimeout(hide, 150); });
+      // If Google is slow or blocked, offer the direct link instead of a blank screen.
+      setTimeout(function () {
+        if (splash.classList.contains('gone')) return;
+        text.textContent = 'Still opening… ';
+        var a = document.createElement('a');
+        a.href = src; a.target = '_top'; a.textContent = 'Open Elf HQ directly';
+        text.appendChild(a);
+      }, 12000);
+    })();
+  </script>
+</body>
+</html>
