@@ -88,12 +88,40 @@
           write(d.token);
         } else if (d.op === 'remove') {
           write('');
+        } else if (d.op === 'reload') {
+          reloadApp('Reconnecting…');
         }
+      });
+
+      // ---- Never leave a stale Google frame on screen -------------------------------------
+      // Google's frame goes stale when a phone keeps the page in the background for a while.
+      // Reload it on return after 10+ minutes away, when the browser restores an old copy of
+      // the page, or when the app reports it can't reach Google.
+      var AWAY_MS = 10 * 60 * 1000, lastReload = Date.now(), hiddenAt = 0;
+      function reloadApp(message) {
+        if (Date.now() - lastReload < 20000) return; // never loop
+        lastReload = Date.now();
+        text.textContent = message || 'Opening Elf HQ…';
+        splash.classList.remove('gone');
+        frame.src = 'about:blank';
+        setTimeout(function () { frame.src = src; }, 50);
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { hiddenAt = Date.now(); return; }
+        if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) reloadApp('Welcome back! Opening Elf HQ…');
+        hiddenAt = 0;
+      });
+      window.addEventListener('pageshow', function (e) {
+        if (e.persisted) { lastReload = 0; reloadApp('Welcome back! Opening Elf HQ…'); }
       });
 
       frame.src = src;
       var hide = function () { splash.classList.add('gone'); };
-      frame.addEventListener('load', function () { setTimeout(hide, 150); });
+      frame.addEventListener('load', function () {
+        var blank = false;
+        try { blank = frame.contentWindow.location.href === 'about:blank'; } catch (e) { blank = false; }
+        if (!blank) setTimeout(hide, 150);
+      });
       // If Google is slow or blocked, offer the direct link instead of a blank screen.
       setTimeout(function () {
         if (splash.classList.contains('gone')) return;
